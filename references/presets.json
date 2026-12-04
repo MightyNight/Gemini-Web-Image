@@ -1,0 +1,68 @@
+{
+  "presets": [
+    {
+      "id": "wechat-cover",
+      "name": "公众号封面",
+      "aliases": ["公众号封面", "微信封面", "头条封面", "wechat-cover"],
+      "aspectRatio": "2.35:1",
+      "stylePrompt": "Modern clean editorial tech illustration or sleek 3D composition, wide horizontal banner 2.35:1 aspect ratio, generous negative space on one side for title readability, crisp lighting, high contrast focal point, no cluttered background.",
+      "negativePrompt": "watermark, messy text, low resolution, cropped subject"
+    },
+    {
+      "id": "xiaohongshu",
+      "name": "小红书配图",
+      "aliases": ["小红书", "小红书配图", "小红书封面", "xiaohongshu"],
+      "aspectRatio": "3:4",
+      "stylePrompt": "Vibrant lifestyle magazine aesthetic, vertical 3:4 aspect ratio, bright natural daylight, high saturation yet tasteful color palette, sharp subject focus, clean editorial layout space.",
+      "negativePrompt": "dull lighting, blurry edges, watermark, overly dark shadows"
+    },
+    {
+      "id": "app-icon",
+      "name": "App 图标",
+      "aliases": ["App图标", "应用图标", "icon", "app-icon"],
+      "aspectRatio": "1:1",
+      "stylePrompt": "Minimalist modern mobile app icon centered on a clean squircle-friendly 1:1 canvas, smooth gradients, subtle depth and soft studio rim light, bold recognizable silhouette, zero text.",
+      "negativePrompt": "text, letters, numbers, intricate tiny details, busy background"
+    },
+    {
+      "id": "ppt-illustration",
+      "name": "PPT 配图",
+      "aliases": ["PPT配图", "PPT插画", "演示配图", "ppt-illustration"],
+      "aspectRatio": "16:9",
+      "stylePrompt": "Clean corporate isometric or flat vector editorial illustration, 16:9 widescreen aspect ratio, harmonious cohesive palette, plenty of breathing room, crisp edges suitable for presentation slides.",
+      "negativePrompt": "photorealistic clutter, dark muddy colors, watermark"
+    },
+    {
+      "id": "poster",
+      "name": "活动海报",
+      "aliases": ["海报", "活动海报", "宣传海报", "poster"],
+      "aspectRatio": "3:4",
+      "stylePrompt": "Striking graphic design poster, vertical 3:4 aspect ratio, strong visual hierarchy, dramatic focal lighting, balanced typography placement zone, rich textures and polished commercial finish.",
+      "negativePrompt": "garbled text, distorted faces, cheap clipart look, watermark"
+    },
+    {
+      "id": "product-photo",
+      "name": "电商产品图",
+      "aliases": ["产品图", "电商图", "商品图", "product-photo"],
+      "aspectRatio": "1:1",
+      "stylePrompt": "Commercial studio product photography, 1:1 square framing, softbox key light and clean rim highlight, realistic surface reflections, minimal pedestal or complementary prop, ultra-sharp macro detail.",
+      "negativePrompt": "harsh flash, cluttered props, distorted brand shape, watermark"
+    },
+    {
+      "id": "avatar",
+      "name": "头像",
+      "aliases": ["头像", "个人头像", "avatar"],
+      "aspectRatio": "1:1",
+      "stylePrompt": "Expressive centered portrait avatar, 1:1 square framing, clean softly blurred or solid stylized backdrop, flattering key lighting, distinct silhouette readable even at small thumbnail size.",
+      "negativePrompt": "cropped head, multiple random people, busy background, watermark"
+    },
+    {
+      "id": "infographic",
+      "name": "信息图",
+      "aliases": ["信息图", "流程图配图", "科普图", "infographic"],
+      "aspectRatio": "3:4",
+      "stylePrompt": "Clean modern flat editorial infographic layout, vertical 3:4 aspect ratio, structured visual blocks, crisp icons, clear directional flow, high-legibility light background.",
+      "negativePrompt": "overlapping unreadable text, messy lines, low contrast"
+    }
+  ]
+}
