@@ -6,12 +6,12 @@
 [![Release](https://img.shields.io/github/v/release/MightyNight/Gemini-Web-Image)](https://github.com/MightyNight/Gemini-Web-Image/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#)
 
-> 面向 Google Antigravity 的独立 AI 生图与图库管理 Skill：通过官方 `/browser` 子代理（低耗 `flash` 模型）调用网页端 Gemini 静默生图、自动下载原图归档至系统「AI图库」，并支持同线程连续 `改图` 与版本回滚。
+> 面向 Google Antigravity 的独立 AI 生图与图库管理 Skill：通过官方 `/browser` 子代理（低耗 `flash` 模型）调用网页端 Gemini 静默生图，出图后人工把关点击下载即自动监听重命名归档至系统「AI图库」，并支持同线程连续 `改图` 与版本回滚。
 
 ## 💡 项目初衷
 
 - **痛点背景**：在本地 AI 对话中生图时，直接调用生图 API 往往会产生额外按量计费；而手动切换网页端 Gemini 生图又存在「提示词反复手写、图片散落在临时下载目录、多轮修改易破坏原图主体、缺少版本回溯」等割裂体验。
-- **方案差异**：本 Skill 复用你已有的 Gemini Web 个人订阅额度（零额外生图 API 费用），严格通过 Antigravity 官方受控 `/browser` 子代理在 `flash` 模型上运行；提供 `生图`（新开线程）与 `改图`（同线程增量微调 / `回到 vN` 重分支）双触发词闭环，配合 0-Token 本地脚本自动校验魔数、重命名并汇总至系统图片文件夹下的 `AI图库`，直接返回可点击直达的 `file:///` 链接。
+- **方案差异**：本 Skill 复用你已有的 Gemini Web 个人订阅额度（零额外生图 API 费用），严格通过 Antigravity 官方受控 `/browser` 子代理在 `flash` 模型上运行；采用「AI 出图即停 + 人工看图把关 + 点击下载自动监听归档」设计，既绕开内置浏览器的下载确认拦截、防止废稿污染图库，又配合 0-Token 本地脚本自动校验魔数、重命名并汇总至 `AI图库`，直接返回可点击直达的 `file:///` 链接。
 
 ## ✨ 核心特性
 
@@ -61,6 +61,7 @@ git clone https://github.com/MightyNight/Gemini-Web-Image.git ~/.gemini/config/s
 | `生图 参考 <本地图片路径> <要求>` | 上传本地参考图作为底图进行风格迁移、换背景或重绘 |
 | `改图 <修改意见>` | 在当前对话线程上发送增量修改指令，保持原图主体一致 |
 | `改图 回到 vN <新修改意见>` | 查回历史第 `vN` 版原图并新开线程重新分支修改 |
+| `存图` / `已下载` | 若下载超过 5 分钟监听超时，补录归档下载目录最新图片 |
 | `生图预设` | 查看内置的 8 套高频尺寸与画风模板（可直接说 `生图 按公众号封面 ...`） |
 | `开启质检` | 要求本轮下载后先自动审图检查文字与主体完整性，有硬伤自动重绘 1 次 |
 | `AI图库` | 列出最近生成的图片记录并返回 `AI图库` 文件夹直达链接 |
@@ -76,6 +77,7 @@ gemini-web-image/
 │   ├── lib.mjs                       # 跨平台图片目录解析、魔数校验、状态管理
 │   ├── preflight.mjs                 # 插件自检与图库初始化脚本
 │   ├── install-plugin.mjs            # Gemini-web-in-Antigravity 自动安装脚本
+│   ├── watch-download.mjs            # 0-Token 一次性下载目录监听与自动归档脚本
 │   ├── archive-image.mjs             # 原图命名归档、版本索引与场景提示引擎
 │   └── pack-release.mjs              # 本地离线包与 SHA256 生成脚本
 ├── references/
@@ -94,6 +96,8 @@ gemini-web-image/
   在 Antigravity `Settings -> Browser -> Browser Actuation Rules` 的 **Execute URLs** 中添加 `https://gemini.google.com` 为 **Allow**；遇到登录页时在内置浏览器面板手动登录 Google 账号后回复「已登录，继续」即可。
 - **必须先安装 `Gemini-web-in-Antigravity` 插件吗？**
   不一定。首次运行会自动尝试静默安装该插件；即便在网络受限环境下安装失败，Skill 也会给出明文引导，仅靠 Antigravity 内置 `/browser` 即可独立完成全部生图与归档流程。
+- **为什么需要自己在网页点一下下载，而不是全自动下载？**
+  Antigravity 内置浏览器对网页下载强制弹出权限确认框；采用「AI 出图即停 → 满意后手点下载 → `watch-download.mjs` 自动监听重命名归档」既能彻底避开弹窗中断，又能确保只有你满意的成品图才会进入 `AI图库`，不留废稿。
 - **生成的图片存在哪里？**
   默认保存在系统「图片 / Pictures」目录下的 `AI图库` 文件夹中（如 Windows 下通常为 `Pictures\AI图库`），并附带 `_index/history.jsonl` 记录每张图的版本号与优化提示词。
 

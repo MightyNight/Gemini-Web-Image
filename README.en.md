@@ -6,12 +6,12 @@
 [![Release](https://img.shields.io/github/v/release/MightyNight/Gemini-Web-Image)](https://github.com/MightyNight/Gemini-Web-Image/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#)
 
-> A standalone Antigravity Skill for AI image generation and local asset management: silently optimizes prompts, invokes Gemini Web via the official `/browser` subagent (`flash` model), downloads full-size images into your OS `AI图库` gallery with clickable `file:///` links, and supports same-thread iterative editing and version rollback.
+> A standalone Antigravity Skill for AI image generation and local asset management: silently optimizes prompts, invokes Gemini Web via the official `/browser` subagent (`flash` model), lets you curate and click download on satisfactory results while a 0-token watcher automatically renames and archives them into your OS `AI图库` gallery with clickable `file:///` links, and supports same-thread iterative editing and version rollback.
 
 ## 💡 Why This Project
 
 - **Pain Point**: Using pay-per-image APIs adds extra billing, while manually switching to Gemini Web breaks your workflow—prompts must be rewritten by hand, downloads pile up with random filenames, and multi-turn edits easily lose consistency or overwrite earlier versions.
-- **Key Difference**: `Gemini-Web-Image` leverages your existing Gemini Web subscription through Antigravity's official `/browser` subagent on the lightweight `flash` model. It pairs dual triggers (`生图` for new tasks / image-to-image, `改图` for same-thread delta edits & `改图 回到 vN` rollbacks) with 0-token local Node.js scripts that validate image magic bytes, rename and archive assets into `Pictures/AI图库`, and return clickable `file:///` links.
+- **Key Difference**: `Gemini-Web-Image` leverages your existing Gemini Web subscription through Antigravity's official `/browser` subagent on the lightweight `flash` model. It uses a "render-and-pause → curate-and-download → 0-token auto-archive" design: avoiding built-in webview download permission interruptions and keeping unwanted drafts out of your gallery, while automatically validating magic bytes, renaming, and archiving approved images into `Pictures/AI图库`.
 
 ## ✨ Key Features
 
@@ -61,6 +61,7 @@ git clone https://github.com/MightyNight/Gemini-Web-Image.git ~/.gemini/config/s
 | `生图 参考 <path> <request>` | Stages and uploads a local reference image for image-to-image generation |
 | `改图 <feedback>` | Sends a delta edit in the same Gemini Web thread to keep subject & style consistent |
 | `改图 回到 vN <new_edit>` | Looks up archived `vN` and branches from it in a fresh chat thread |
+| `存图` / `已下载` | Fallback command to archive the latest downloaded image if the 5-minute watcher timed out |
 | `生图预设` | Lists the 8 built-in aspect-ratio & style presets |
 | `开启质检` | Runs a visual self-check via `read_file` after download and retries once if defects appear |
 | `AI图库` | Lists recent archived images and returns a clickable `AI图库` folder link |
@@ -76,6 +77,7 @@ gemini-web-image/
 │   ├── lib.mjs                       # OS Pictures path resolver, magic-byte check, state helpers
 │   ├── preflight.mjs                 # Plugin self-check & gallery initialization
 │   ├── install-plugin.mjs            # Silent installer for Gemini-web-in-Antigravity
+│   ├── watch-download.mjs            # 0-token one-shot download watcher & auto-archiver
 │   ├── archive-image.mjs             # Naming, archiving, version index & smart nudges
 │   └── pack-release.mjs              # Local release ZIP & SHA256 generator
 ├── references/
@@ -94,6 +96,8 @@ gemini-web-image/
   Add `https://gemini.google.com` as **Allow** in Antigravity `Settings -> Browser -> Browser Actuation Rules`. If a Google login page appears, sign in manually in the browser pane and reply `"已登录，继续"` (or `"Signed in, continue"`).
 - **Is `Gemini-web-in-Antigravity` strictly required?**
   No. On first run, the skill checks for it and attempts a silent install; if installation fails due to network limits, clear manual steps are shown and the skill works standalone via Antigravity's built-in `/browser`.
+- **Why click Download manually instead of fully unattended downloading?**
+  Antigravity's built-in webview enforces interactive download permission prompts. Stopping after rendering and letting you click Download when satisfied avoids permission interruptions and ensures only curated images enter `AI图库` while `watch-download.mjs` handles renaming and archiving automatically.
 - **Where are generated images saved?**
   Inside `<System Pictures>/AI图库` with an `_index/history.jsonl` metadata log storing timestamps, versions, and prompts.
 

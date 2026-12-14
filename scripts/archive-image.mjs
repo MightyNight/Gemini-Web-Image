@@ -3,6 +3,10 @@ import path from 'node:path';
 import {
   getSkillDir,
   resolveGalleryDir,
+  resolveDownloadsDir,
+  readPendingTask,
+  clearPendingTask,
+  findLatestGeminiDownload,
   toFileUri,
   readUserState,
   writeUserState,
@@ -14,13 +18,15 @@ import {
 function parseArgs(argv) {
   const opts = {
     source: null,
-    task: 'ai-image',
+    fromDownloads: false,
+    keepSource: false,
+    task: null,
     taskId: null,
-    mode: 'new',
+    mode: null,
     preset: null,
-    qa: false,
-    request: '',
-    prompt: '',
+    qa: null,
+    request: null,
+    prompt: null,
     parent: null,
     move: false,
     lookupVersion: null,
@@ -30,6 +36,8 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--source' && i + 1 < argv.length) opts.source = argv[++i];
+    else if (a === '--from-downloads') opts.fromDownloads = true;
+    else if (a === '--keep-source') opts.keepSource = true;
     else if (a === '--task' && i + 1 < argv.length) opts.task = argv[++i];
     else if (a === '--task-id' && i + 1 < argv.length) opts.taskId = argv[++i];
     else if (a === '--mode' && i + 1 < argv.length) opts.mode = argv[++i];
@@ -172,8 +180,45 @@ if (opts.lookupVersion !== null) {
   process.exit(0);
 }
 
+if (!opts.source && opts.fromDownloads) {
+  const downloadsDir = resolveDownloadsDir(skillDir);
+  const pending = readPendingTask(skillDir) || {};
+  opts.task = opts.task || pending.task || 'ai-image';
+  opts.taskId = opts.taskId || pending.taskId || null;
+  opts.mode = opts.mode || pending.mode || 'new';
+  opts.preset = opts.preset || pending.preset || null;
+  opts.qa = opts.qa !== null ? opts.qa : Boolean(pending.qa);
+  opts.request = opts.request !== null ? opts.request : (pending.request || '');
+  opts.prompt = opts.prompt !== null ? opts.prompt : (pending.prompt || '');
+  opts.parent = opts.parent || pending.parent || null;
+  opts.move = !opts.keepSource;
+
+  const latest = findLatestGeminiDownload(downloadsDir, 0);
+  if (!latest) {
+    console.log(
+      JSON.stringify(
+        {
+          ok: false,
+          error: 'Downloads 目录下未找到可归档的 Gemini_Generated_Image 图片文件',
+          downloadsDir
+        },
+        null,
+        2
+      )
+    );
+    process.exit(1);
+  }
+  opts.source = latest.fullPath;
+}
+
+opts.task = opts.task || 'ai-image';
+opts.mode = opts.mode || 'new';
+opts.qa = Boolean(opts.qa);
+opts.request = opts.request || '';
+opts.prompt = opts.prompt || '';
+
 if (!opts.source) {
-  console.error('Missing required --source "<path>"');
+  console.error('Missing required --source "<path>" or --from-downloads');
   process.exit(1);
 }
 
@@ -223,7 +268,16 @@ while (fs.existsSync(archivedPath)) {
 }
 
 if (opts.move) {
-  fs.renameSync(sourcePath, archivedPath);
+  try {
+    fs.renameSync(sourcePath, archivedPath);
+  } catch (err) {
+    if (err && err.code === 'EXDEV') {
+      fs.copyFileSync(sourcePath, archivedPath);
+      fs.unlinkSync(sourcePath);
+    } else {
+      throw err;
+    }
+  }
 } else {
   fs.copyFileSync(sourcePath, archivedPath);
 }
@@ -276,6 +330,10 @@ if (!showOnboardingCard) {
 }
 
 writeUserState(state, skillDir);
+
+if (opts.fromDownloads) {
+  clearPendingTask(skillDir);
+}
 
 console.log(
   JSON.stringify(

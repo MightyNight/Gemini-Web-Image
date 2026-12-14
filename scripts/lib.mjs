@@ -219,3 +219,85 @@ export function formatTimestamp(date = new Date()) {
   const ss = pad(date.getSeconds());
   return `${y}${m}${d}-${hh}${mm}${ss}`;
 }
+
+export function resolveDownloadsDir(skillDir = getSkillDir()) {
+  const config = readConfig(skillDir);
+  if (config.downloadsDir) {
+    return path.resolve(config.downloadsDir);
+  }
+  if (process.platform === 'win32') {
+    try {
+      const out = execFileSync(
+        'powershell',
+        [
+          '-NoProfile',
+          '-Command',
+          "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path"
+        ],
+        { encoding: 'utf8', timeout: 5000 }
+      ).trim();
+      if (out) return out;
+    } catch {
+      // Fallback below
+    }
+  }
+  return path.join(os.homedir(), 'Downloads');
+}
+
+export function readPendingTask(skillDir = getSkillDir()) {
+  const pendingPath = path.join(getStateDir(skillDir), 'pending-task.json');
+  if (!fs.existsSync(pendingPath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(pendingPath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+export function writePendingTask(task, skillDir = getSkillDir()) {
+  const pendingPath = path.join(getStateDir(skillDir), 'pending-task.json');
+  fs.writeFileSync(pendingPath, JSON.stringify(task, null, 2) + '\n', 'utf8');
+}
+
+export function clearPendingTask(skillDir = getSkillDir()) {
+  const pendingPath = path.join(getStateDir(skillDir), 'pending-task.json');
+  if (fs.existsSync(pendingPath)) {
+    fs.unlinkSync(pendingPath);
+  }
+}
+
+export function findLatestGeminiDownload(downloadsDir, sinceMs = 0) {
+  if (!downloadsDir || !fs.existsSync(downloadsDir)) return null;
+  let entries = [];
+  try {
+    entries = fs.readdirSync(downloadsDir, { withFileTypes: true });
+  } catch {
+    return null;
+  }
+
+  const candidates = [];
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    const name = entry.name;
+    if (/\.(crdownload|tmp|part)$/i.test(name)) continue;
+    if (!/^Gemini_Generated_Image.*\.(png|jpe?g|webp|gif|avif)$/i.test(name)) continue;
+    const fullPath = path.join(downloadsDir, name);
+    if (fs.existsSync(`${fullPath}.crdownload`)) continue;
+    try {
+      const stat = fs.statSync(fullPath);
+      if (stat.mtimeMs >= sinceMs) {
+        candidates.push({
+          fullPath,
+          name,
+          size: stat.size,
+          mtimeMs: stat.mtimeMs
+        });
+      }
+    } catch {
+      // Skip transient file errors
+    }
+  }
+
+  candidates.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  return candidates.length > 0 ? candidates[0] : null;
+}

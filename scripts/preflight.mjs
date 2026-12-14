@@ -2,6 +2,7 @@ import path from 'node:path';
 import {
   getSkillDir,
   resolveGalleryDir,
+  resolveDownloadsDir,
   toFileUri,
   checkPluginInstalled,
   readUserState,
@@ -11,13 +12,15 @@ import {
 } from './lib.mjs';
 
 function parseArgs(argv) {
-  const args = { muteNudges: false, unmuteNudges: false, setGallery: null };
+  const args = { muteNudges: false, unmuteNudges: false, setGallery: null, setDownloads: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--mute-nudges') args.muteNudges = true;
     else if (a === '--unmute-nudges') args.unmuteNudges = true;
     else if (a === '--set-gallery' && i + 1 < argv.length) {
       args.setGallery = argv[++i];
+    } else if (a === '--set-downloads' && i + 1 < argv.length) {
+      args.setDownloads = argv[++i];
     }
   }
   return args;
@@ -26,9 +29,10 @@ function parseArgs(argv) {
 const args = parseArgs(process.argv.slice(2));
 const skillDir = getSkillDir();
 
-if (args.setGallery) {
+if (args.setGallery || args.setDownloads) {
   const cfg = readConfig(skillDir);
-  cfg.galleryDir = path.resolve(args.setGallery);
+  if (args.setGallery) cfg.galleryDir = path.resolve(args.setGallery);
+  if (args.setDownloads) cfg.downloadsDir = path.resolve(args.setDownloads);
   writeConfig(cfg, skillDir);
 }
 
@@ -43,6 +47,7 @@ if (args.muteNudges) {
 
 const plugin = checkPluginInstalled();
 const galleryDir = resolveGalleryDir(skillDir);
+const downloadsDir = resolveDownloadsDir(skillDir);
 const installScript = path.join(skillDir, 'scripts', 'install-plugin.mjs');
 
 const output = {
@@ -51,6 +56,8 @@ const output = {
   pluginVersion: plugin.version,
   galleryDir,
   galleryUri: toFileUri(galleryDir),
+  downloadsDir,
+  downloadsUri: toFileUri(downloadsDir),
   isFirstRun: !state.firstRunCompleted,
   totalGenerations: state.totalGenerations,
   featuresUsed: state.featuresUsed,
